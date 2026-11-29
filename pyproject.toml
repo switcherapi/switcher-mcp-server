@@ -10,6 +10,7 @@ dependencies = [
     "mcp>=2.3.0",
     "uvicorn>=0.54.0",
     "httpx[http2]>=0.28.1",
+    "switcher-client==1.2.2",
 ]
 authors = [
     {name = "Roger Floriano (petruki)"},

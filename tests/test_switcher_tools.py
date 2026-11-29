@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from switcher_mcp_server.api_client import SwitcherApiError
+from switcher_mcp_server.errors import RequiredParameterError
 from switcher_mcp_server.tools import switcher_tools
 
 
@@ -103,14 +104,14 @@ def test_get_feature_flag_propagates_domain_resolution_error(monkeypatch) -> Non
 def test_get_feature_flag_requires_key() -> None:
     """Tool should reject empty keys before calling the API client."""
 
-    with pytest.raises(ValueError, match='key is required'):
+    with pytest.raises(RequiredParameterError, match='key is required'):
         asyncio.run(switcher_tools.get_feature_flag('', 'Main Domain'))
 
 
 def test_get_feature_flag_requires_domain() -> None:
     """Tool should reject empty domains before calling the API client."""
 
-    with pytest.raises(ValueError, match='domain is required'):
+    with pytest.raises(RequiredParameterError, match='domain is required'):
         asyncio.run(switcher_tools.get_feature_flag('MY_FLAG', ''))
 
 
@@ -221,7 +222,7 @@ def test_get_group_flags_not_found(monkeypatch, configuration) -> None:
 def test_get_group_flags_validates_inputs(args, message) -> None:
     """Tool should reject empty inputs before calling the API client."""
 
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(RequiredParameterError, match=message):
         asyncio.run(switcher_tools.get_group_flags(*args))
 
 

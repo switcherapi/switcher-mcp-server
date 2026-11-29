@@ -8,6 +8,7 @@ import json
 import pytest
 
 from switcher_mcp_server.api_client import SwitcherApiClient, SwitcherApiError
+from switcher_mcp_server.errors import RequiredParameterError
 
 
 async def _static_token_provider() -> str:
@@ -103,7 +104,7 @@ def test_resolve_domain_id_requires_domain_name() -> None:
     client = SwitcherApiClient(token_provider=_static_token_provider)
 
     try:
-        with pytest.raises(ValueError, match='domain is required'):
+        with pytest.raises(RequiredParameterError, match='domain is required'):
             asyncio.run(client.resolve_domain_id(''))
     finally:
         asyncio.run(client.aclose())

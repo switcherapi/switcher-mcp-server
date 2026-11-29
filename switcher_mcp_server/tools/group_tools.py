@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from switcher_mcp_server.errors import RequiredParameterError
 from switcher_mcp_server.tools.shared import _get_api_client, mcp
 
 
@@ -13,7 +14,7 @@ async def list_groups(domain_id: str) -> list[dict[str, Any]]:
     """Return all groups available for a specific Switcher domain."""
 
     if not domain_id:
-        raise ValueError('domain_id is required.')
+        raise RequiredParameterError('domain_id')
 
     api_client = _get_api_client()
     groups = await api_client.list_groups(domain_id)

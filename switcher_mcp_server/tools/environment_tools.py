@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from switcher_mcp_server.errors import RequiredParameterError
 from switcher_mcp_server.tools.shared import _get_api_client, mcp
 
 
@@ -10,7 +11,7 @@ async def list_environments(domain_id: str) -> list[str]:
     """Return the environment names available for a specific Switcher domain."""
 
     if not domain_id:
-        raise ValueError('domain_id is required.')
+        raise RequiredParameterError('domain_id')
 
     api_client = _get_api_client()
     environments = await api_client.list_environments(domain_id)
