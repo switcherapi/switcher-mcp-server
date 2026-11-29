@@ -70,6 +70,68 @@ def test_list_environments_passes_domain_id_query_parameter(httpx_mock) -> None:
         asyncio.run(client.aclose())
 
 
+def test_list_groups_pages_with_limit_and_skip_until_short_page(httpx_mock) -> None:
+    """Group listing should request further pages until one returns fewer items than the limit."""
+
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    httpx_mock.add_response(
+        method='GET',
+        url='http://127.0.0.1:3000/groupconfig?domain=domain-1&limit=2&skip=0',
+        json=[{'_id': 'g1'}, {'_id': 'g2'}],
+    )
+    httpx_mock.add_response(
+        method='GET',
+        url='http://127.0.0.1:3000/groupconfig?domain=domain-1&limit=2&skip=2',
+        json=[{'_id': 'g3'}],
+    )
+
+    try:
+        groups = asyncio.run(client.list_groups('domain-1', page_size=2))
+        assert [group['_id'] for group in groups] == ['g1', 'g2', 'g3']
+    finally:
+        asyncio.run(client.aclose())
+
+
+def test_list_groups_stops_after_empty_page_when_total_is_multiple_of_page_size(httpx_mock) -> None:
+    """A full last page requires one more request that returns an empty list."""
+
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    httpx_mock.add_response(
+        method='GET',
+        url='http://127.0.0.1:3000/groupconfig?domain=domain-1&limit=1&skip=0',
+        json=[{'_id': 'g1'}],
+    )
+    httpx_mock.add_response(
+        method='GET',
+        url='http://127.0.0.1:3000/groupconfig?domain=domain-1&limit=1&skip=1',
+        json=[],
+    )
+
+    try:
+        assert asyncio.run(client.list_groups('domain-1', page_size=1)) == [{'_id': 'g1'}]
+    finally:
+        asyncio.run(client.aclose())
+
+
+def test_list_groups_stops_at_max_pages_when_pages_are_always_full(httpx_mock, monkeypatch) -> None:
+    """The safety cap should end paging even if every page is full."""
+
+    monkeypatch.setattr('switcher_mcp_server.api_client.MAX_GROUP_PAGES', 2)
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    for skip, group_id in ((0, 'g1'), (1, 'g2')):
+        httpx_mock.add_response(
+            method='GET',
+            url=f'http://127.0.0.1:3000/groupconfig?domain=domain-1&limit=1&skip={skip}',
+            json=[{'_id': group_id}],
+        )
+
+    try:
+        groups = asyncio.run(client.list_groups('domain-1', page_size=1))
+        assert [group['_id'] for group in groups] == ['g1', 'g2']
+    finally:
+        asyncio.run(client.aclose())
+
+
 def test_api_client_raises_switcher_api_error_for_non_success_responses(httpx_mock) -> None:
     """Non-2xx responses should raise a descriptive API error."""
 
