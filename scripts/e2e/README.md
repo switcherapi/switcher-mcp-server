@@ -15,7 +15,7 @@ same tool calls a real MCP client would make:
    browser needed — see [OAuth consent bypass](#oauth-consent-bypass) below).
 2. Spawns `python -m switcher_mcp_server.server` pointed at your configured
    `SWITCHER_API_URL`.
-3. Calls the `list_domains`, `list_environments`, and `get_feature_flag` tools
+3. Calls the `list_domains`, `list_environments`, `list_groups`, and `get_feature_flag` tools
    exactly as a real MCP client would, and asserts the responses look right.
 
 It assumes the **account, domain, and feature flag already exist** — it does
@@ -25,7 +25,7 @@ at any test account/domain/flag you already maintain and just swap
 credentials/URLs to test a different environment.
 
 `prompt_validation.py` reuses the same bootstrap/config/subprocess machinery
-but instead renders the `switcher_domains`, `switcher_environments`, and
+but instead renders the `switcher_domains`, `switcher_environments`, `switcher_groups`, and
 `switcher_get_feature` **prompts** (via `prompts/get`) and asserts the
 generated guidance text references the right tool and embeds the configured
 domain/key/environment arguments. It does not call the underlying tools.

@@ -40,22 +40,22 @@ async def _run() -> None:
     print(f'credentials cache:    {config.credentials_path}')
     print()
 
-    print('[1/6] Bootstrapping OAuth credentials headlessly...')
+    print('[1/7] Bootstrapping OAuth credentials headlessly...')
     bootstrap_credentials(config)
     print('      credentials cached ok')
 
     async with mcp_client_session(config) as session:
-        print('[2/6] switcher_mcp_server started and MCP session initialized')
+        print('[2/7] switcher_mcp_server started and MCP session initialized')
 
         tools_result = await session.list_tools()
         tool_names = {tool.name for tool in tools_result.tools}
-        expected_tools = {'list_domains', 'list_environments', 'get_feature_flag', 'get_group_flags'}
+        expected_tools = {'list_domains', 'list_environments', 'list_groups', 'get_feature_flag', 'get_group_flags'}
         missing_tools = expected_tools - tool_names
         if missing_tools:
             raise ValidationError(f'Server did not advertise expected tool(s): {missing_tools}')
         print(f'      tools available: {sorted(tool_names)}')
 
-        print('[3/6] Calling list_domains...')
+        print('[3/7] Calling list_domains...')
         domains = await call_tool(session, 'list_domains')
         matching_domain = next(
             (domain for domain in domains if domain.get('name') == config.domain_name),
@@ -68,11 +68,15 @@ async def _run() -> None:
             )
         print(f"      found domain '{config.domain_name}' (id={matching_domain.get('id')})")
 
-        print('[4/6] Calling list_environments...')
+        print('[4/7] Calling list_environments...')
         environments = await call_tool(session, 'list_environments', {'domain_id': matching_domain['id']})
         print(f'      environments: {environments}')
 
-        print('[5/6] Calling get_feature_flag...')
+        print('[5/7] Calling list_groups...')
+        groups = await call_tool(session, 'list_groups', {'domain_id': matching_domain['id']})
+        print(f'      groups: {[group.get("name") for group in groups]}')
+
+        print('[6/7] Calling get_feature_flag...')
         flag = await call_tool(
             session,
             'get_feature_flag',
@@ -89,7 +93,7 @@ async def _run() -> None:
             raise ValidationError(f"'hierarchy_activated' field is not a boolean: {flag.get('hierarchy_activated')!r}")
         print(f"      flag '{config_info['key']}' hierarchy_activated={flag['hierarchy_activated']}")
 
-        print('[6/6] Calling get_group_flags...')
+        print('[7/7] Calling get_group_flags...')
         group_name = (flag.get('group') or {}).get('name')
         group_flags = await call_tool(
             session,

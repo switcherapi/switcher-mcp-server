@@ -20,6 +20,8 @@ from switcher_mcp_server.oauth_client import (
 CERT_PATH_ENV = 'SWITCHER_API_CERT_PATH'
 INTERNAL_URL_ENV = 'SWITCHER_API_INTERNAL_URL'
 GRAPHQL_PATH = '/adm-graphql'
+GROUPS_PAGE_SIZE = 50
+MAX_GROUP_PAGES = 100
 
 
 def _build_verify(cert_path: str | None = None) -> bool | ssl.SSLContext:
@@ -111,6 +113,22 @@ class SwitcherApiClient:
         """List environments for the given Switcher domain identifier."""
 
         return await self._request_json('GET', '/environment', params={'domain': domain_id})
+
+    async def list_groups(self, domain_id: str, *, page_size: int = GROUPS_PAGE_SIZE) -> list[dict[str, Any]]:
+        """List all groups of a domain, paging with limit/skip since the API returns no page metadata."""
+
+        groups: list[dict[str, Any]] = []
+        for page in range(MAX_GROUP_PAGES):
+            batch = await self._request_json(
+                'GET',
+                '/groupconfig',
+                params={'domain': domain_id, 'limit': str(page_size), 'skip': str(page * page_size)},
+            )
+            groups.extend(batch)
+            if len(batch) < page_size:
+                break
+
+        return groups
 
     async def graphql(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
         """Execute a GraphQL query against the admin GraphQL API and return its ``data`` payload."""

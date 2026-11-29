@@ -51,27 +51,30 @@ async def _run() -> None:
     print(f'credentials cache:    {config.credentials_path}')
     print()
 
-    print('[1/6] Bootstrapping OAuth credentials headlessly...')
+    print('[1/7] Bootstrapping OAuth credentials headlessly...')
     bootstrap_credentials(config)
     print('      credentials cached ok')
 
     async with mcp_client_session(config) as session:
-        print('[2/6] switcher_mcp_server started and MCP session initialized')
+        print('[2/7] switcher_mcp_server started and MCP session initialized')
 
         prompts_result = await session.list_prompts()
         prompt_names = {prompt.name for prompt in prompts_result.prompts}
-        expected_prompts = {'switcher_domains', 'switcher_environments', 'switcher_get_feature', 'switcher_get_group_flags'}
+        expected_prompts = {
+            'switcher_domains', 'switcher_environments', 'switcher_groups',
+            'switcher_get_feature', 'switcher_get_group_flags',
+        }
         missing_prompts = expected_prompts - prompt_names
         if missing_prompts:
             raise ValidationError(f'Server did not advertise expected prompt(s): {missing_prompts}')
         print(f'      prompts available: {sorted(prompt_names)}')
 
-        print('[3/6] Rendering switcher_domains prompt...')
+        print('[3/7] Rendering switcher_domains prompt...')
         domains_text = await get_prompt_text(session, 'switcher_domains', {'include_collaborations': 'true'})
         _assert_contains(domains_text, 'list_domains', 'switcher_domains')
         print(f'      {domains_text}')
 
-        print('[4/6] Rendering switcher_environments prompt...')
+        print('[4/7] Rendering switcher_environments prompt...')
         environments_text = await get_prompt_text(
             session, 'switcher_environments', {'domain_id': config.domain_name}
         )
@@ -79,7 +82,13 @@ async def _run() -> None:
         _assert_contains(environments_text, config.domain_name, 'switcher_environments')
         print(f'      {environments_text}')
 
-        print('[5/6] Rendering switcher_get_feature prompt...')
+        print('[5/7] Rendering switcher_groups prompt...')
+        groups_text = await get_prompt_text(session, 'switcher_groups', {'domain_id': config.domain_name})
+        _assert_contains(groups_text, 'list_groups', 'switcher_groups')
+        _assert_contains(groups_text, config.domain_name, 'switcher_groups')
+        print(f'      {groups_text}')
+
+        print('[6/7] Rendering switcher_get_feature prompt...')
         feature_arguments = {'key': config.switcher_key, 'domain': config.domain_name}
         if config.environment:
             feature_arguments['environment'] = config.environment
@@ -91,7 +100,7 @@ async def _run() -> None:
             _assert_contains(feature_text, config.environment, 'switcher_get_feature')
         print(f'      {feature_text}')
 
-        print('[6/6] Rendering switcher_get_group_flags prompt...')
+        print('[7/7] Rendering switcher_get_group_flags prompt...')
         group_text = await get_prompt_text(
             session, 'switcher_get_group_flags', {'group': 'Group', 'domain': config.domain_name}
         )
