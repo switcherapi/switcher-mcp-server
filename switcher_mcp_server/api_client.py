@@ -10,6 +10,7 @@ from typing import Any, Awaitable, Callable
 
 import httpx
 
+from switcher_mcp_server.errors import RequiredParameterError
 from switcher_mcp_server.oauth_client import (
     DEFAULT_SWITCHER_API_URL,
     SwitcherAuthorizationError,
@@ -156,7 +157,7 @@ class SwitcherApiClient:
         """Resolve a domain name to its id among owned and collaborative domains (exact match)."""
 
         if not domain_name:
-            raise ValueError('domain is required.')
+            raise RequiredParameterError('domain')
 
         matches: dict[str, dict[str, Any]] = {}
         for domain in [*await self.list_domains(), *await self.list_domain_collaborations()]:

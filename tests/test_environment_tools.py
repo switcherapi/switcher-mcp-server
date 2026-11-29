@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from switcher_mcp_server.errors import RequiredParameterError
 from switcher_mcp_server.tools import environment_tools
 
 
@@ -29,7 +30,7 @@ def test_list_environments_returns_sorted_names(monkeypatch) -> None:
 def test_list_environments_validates_input_and_skips_unnamed(monkeypatch) -> None:
     """Empty domain ids are rejected and environments without a name are dropped."""
 
-    with pytest.raises(ValueError, match='domain_id is required'):
+    with pytest.raises(RequiredParameterError, match='domain_id is required'):
         asyncio.run(environment_tools.list_environments(''))
 
     fake_api_client = AsyncMock()

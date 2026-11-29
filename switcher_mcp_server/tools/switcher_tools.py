@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from switcher_mcp_server.api_client import SwitcherApiError
+from switcher_mcp_server.errors import RequiredParameterError
+from switcher_mcp_server.flag_evaluator import evaluate_flag, normalize_inputs
 from switcher_mcp_server.graphql_queries import CONFIGURATION_BY_GROUP_QUERY, CONFIGURATION_BY_KEY_QUERY
 from switcher_mcp_server.tools.shared import get_api_client, mcp
 
@@ -108,11 +110,40 @@ async def get_feature_flag(key: str, domain: str, environment: str | None = None
     """Return the settings for a Switcher feature flag identified by key and domain."""
 
     if not key:
-        raise ValueError('key is required.')
+        raise RequiredParameterError('key')
 
     if not domain:
-        raise ValueError('domain is required.')
+        raise RequiredParameterError('domain')
 
+    return await _fetch_flag(key, domain, environment)
+
+
+@mcp.tool(
+    description=(
+        'Evaluate whether a Switcher feature flag resolves to true or false for the given strategy inputs, using '
+        "the Switcher Client SDK resolver (domain, group, config, then active strategies). 'inputs' maps a strategy "
+        'type (as defined by the strategies returned by get_feature_flag) to its value; payloads may be objects. '
+        'Returns resolution {result, reason} plus the same settings as get_feature_flag. Best-effort: relay is not '
+        'evaluated and the API remains the authoritative source. Environment defaults to \'default\'.'
+    )
+)
+async def evaluate_feature_flag(
+    key: str, domain: str, inputs: dict[str, Any] | None = None, environment: str | None = None
+) -> dict[str, Any]:
+    """Evaluate a feature flag locally against the provided strategy inputs."""
+
+    if not key:
+        raise RequiredParameterError('key')
+
+    if not domain:
+        raise RequiredParameterError('domain')
+
+    normalize_inputs(inputs)
+    flag = await _fetch_flag(key, domain, environment)
+    return {'resolution': evaluate_flag(flag, inputs), **flag}
+
+
+async def _fetch_flag(key: str, domain: str, environment: str | None) -> dict[str, Any]:
     api_client = get_api_client()
     domain_id = await api_client.resolve_domain_id(domain)
     data = await api_client.graphql(
@@ -134,10 +165,10 @@ async def get_group_flags(group: str, domain: str, environment: str | None = Non
     """Return the group settings and all feature flags under it."""
 
     if not group:
-        raise ValueError('group is required.')
+        raise RequiredParameterError('group')
 
     if not domain:
-        raise ValueError('domain is required.')
+        raise RequiredParameterError('domain')
 
     api_client = get_api_client()
     domain_id = await api_client.resolve_domain_id(domain)

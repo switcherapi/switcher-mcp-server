@@ -192,6 +192,7 @@ Example stdio configuration for an MCP client (e.g. Claude Desktop, VS Code):
 | `list_groups`       | List the groups (id, name, description, activated) of a given domain id.    |
 | `get_feature_flag`  | Get a feature flag's settings (domain, group, config, strategies, `hierarchy_activated`) by key, domain name, and optional environment (default: `default`). |
 | `get_group_flags`   | List all feature flags of a group (each with `hierarchy_activated`) by group name, domain name, and optional environment (default: `default`). |
+| `evaluate_feature_flag` | Evaluate whether a flag resolves to true/false for given strategy `inputs` (e.g. `{"VALUE_VALIDATION": "user1"}`) using the Switcher Client SDK resolver. Best-effort: relay is not evaluated. |
 
 # Available Prompts
 

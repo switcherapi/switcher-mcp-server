@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from switcher_mcp_server.errors import RequiredParameterError
 from switcher_mcp_server.tools import group_tools
 
 
@@ -33,7 +34,7 @@ def test_list_groups_returns_sorted_group_summaries(monkeypatch) -> None:
 def test_list_groups_requires_domain_id() -> None:
     """An empty domain id is rejected before any API call."""
 
-    with pytest.raises(ValueError):
+    with pytest.raises(RequiredParameterError, match='domain_id is required'):
         asyncio.run(group_tools.list_groups(''))
 
 
