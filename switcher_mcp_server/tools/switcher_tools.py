@@ -13,6 +13,15 @@ from switcher_mcp_server.tools.shared import get_api_client, mcp
 DEFAULT_ENVIRONMENT = 'default'
 
 
+def _with_environment(call_args: str, environment: str | None) -> tuple[str, str]:
+    """Append the environment to prompt tool-call arguments and return them with a human-readable scope."""
+
+    if environment:
+        return f"{call_args}, environment='{environment}'", f"environment '{environment}'"
+
+    return call_args, 'its default environment'
+
+
 def _first(value: Any) -> dict[str, Any] | None:
     """Return the first item of a GraphQL list field (or the value itself when it is an object)."""
 
@@ -183,10 +192,7 @@ async def get_group_flags(group: str, domain: str, environment: str | None = Non
 def switcher_get_group_flags(group: str, domain: str, environment: str | None = None) -> str:
     """Build a guided message that drives the get_group_flags tool."""
 
-    call_args = f"group='{group}', domain='{domain}'"
-    scope = f"environment '{environment}'" if environment else 'its default environment'
-    if environment:
-        call_args += f", environment='{environment}'"
+    call_args, scope = _with_environment(f"group='{group}', domain='{domain}'", environment)
 
     return (
         f'Call the get_group_flags tool with {call_args} to inspect {scope}. '
@@ -195,14 +201,30 @@ def switcher_get_group_flags(group: str, domain: str, environment: str | None = 
     )
 
 
+@mcp.prompt(description='Evaluate whether a Switcher feature flag resolves to true or false for given inputs.')
+def switcher_evaluate_feature(
+    key: str, domain: str, inputs: str | None = None, environment: str | None = None
+) -> str:
+    """Build a guided message that drives the evaluate_feature_flag tool. 'inputs' is a JSON object string."""
+
+    call_args = f"key='{key}', domain='{domain}'"
+    if inputs:
+        call_args += f', inputs={inputs}'
+    call_args, scope = _with_environment(call_args, environment)
+
+    return (
+        f'Call the evaluate_feature_flag tool with {call_args} to evaluate the flag in {scope}. '
+        'Report the resolution result (true/false) and its reason, then summarize the flag settings '
+        '(domain, group, key, activated, hierarchy_activated). Note that evaluation is best-effort: '
+        'relay is not evaluated.'
+    )
+
+
 @mcp.prompt(description="Fetch a Switcher feature flag's settings.")
 def switcher_get_feature(key: str, domain: str, environment: str | None = None) -> str:
     """Build a guided message that drives the get_feature_flag tool."""
 
-    call_args = f"key='{key}', domain='{domain}'"
-    scope = f"environment '{environment}'" if environment else 'its default environment'
-    if environment:
-        call_args += f", environment='{environment}'"
+    call_args, scope = _with_environment(f"key='{key}', domain='{domain}'", environment)
 
     return (
         f'Call the get_feature_flag tool with {call_args} to inspect {scope}. '

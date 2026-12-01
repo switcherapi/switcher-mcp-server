@@ -49,15 +49,16 @@ cp scripts/e2e/.env.e2e.example scripts/e2e/.env.e2e
 `.env.e2e` is gitignored and loaded automatically. You can also just export
 the variables in your shell instead of using a file.
 
-| Variable                     | Required | Default                  | Purpose |
-|-------------------------------|----------|---------------------------|---------|
-| `SWITCHER_API_URL`            | no       | `http://localhost:3000`   | switcher-api base URL — point this at a different shared/local deployment |
-| `SWITCHER_MANAGEMENT_URL`     | no       | `http://localhost:3001`   | switcher-management base URL — recorded/documented for future flows; not called yet since the OAuth consent step is simulated headlessly |
-| `E2E_ACCOUNT_EMAIL`           | **yes**  | —                          | Email of an existing Switcher account |
-| `E2E_ACCOUNT_PASSWORD`        | **yes**  | —                          | Password for that account |
-| `E2E_DOMAIN_NAME`             | **yes**  | —                          | Name of an existing domain owned by (or shared with) that account |
-| `E2E_SWITCHER_KEY`            | **yes**  | —                          | Key of an existing feature flag under that domain, to validate via `get_feature_flag` |
-| `E2E_ENVIRONMENT`             | no       | server default             | Optional environment name to pass to `get_feature_flag` |
+| Variable                        | Required | Default                    | Purpose |
+|---------------------------------|----------|----------------------------|---------|
+| `SWITCHER_API_URL`              | no       | `http://localhost:3000`    | switcher-api base URL — point this at a different shared/local deployment |
+| `SWITCHER_MANAGEMENT_URL`       | no       | `http://localhost:3001`    | switcher-management base URL — recorded/documented for future flows; not called yet since the OAuth consent step is simulated headlessly |
+| `E2E_ACCOUNT_EMAIL`             | **yes**  | —                          | Email of an existing Switcher account |
+| `E2E_ACCOUNT_PASSWORD`          | **yes**  | —                          | Password for that account |
+| `E2E_DOMAIN_NAME`               | **yes**  | —                          | Name of an existing domain owned by (or shared with) that account |
+| `E2E_SWITCHER_KEY`              | **yes**  | —                          | Key of an existing feature flag under that domain, to validate via `get_feature_flag` |
+| `E2E_ENVIRONMENT`               | no       | server default             | Optional environment name to pass to `get_feature_flag` |
+| `E2E_SWITCHER_STRATEGY_INPUT`   | no       | unset (evaluation steps skipped) | Input value that satisfies the flag's active strategy (e.g. `mcp`). Enables `evaluate_feature_flag` (tools flow: positive and negative check after confirming active strategies via `get_feature_flag`) and `switcher_evaluate_feature` (prompts flow) validation |
 | `SWITCHER_MCP_CREDENTIALS_PATH` | no     | `scripts/e2e/.cache/<account-hash>-credentials.json` | Isolated OAuth credentials cache used by the spawned server — never your real `~/.switcher-mcp/credentials.json` |
 
 To switch between accounts/domains/environments (e.g. a throwaway test

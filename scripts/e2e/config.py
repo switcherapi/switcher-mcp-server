@@ -50,6 +50,7 @@ class E2EConfig:
     switcher_key: str
     environment: str | None
     credentials_path: Path
+    strategy_input: str | None = None
 
 
 def _account_slug(email: str) -> str:
@@ -91,6 +92,7 @@ def load_config() -> E2EConfig:
         account_password=os.environ['E2E_ACCOUNT_PASSWORD'],
         domain_name=os.environ['E2E_DOMAIN_NAME'],
         switcher_key=os.environ['E2E_SWITCHER_KEY'],
+        strategy_input=os.getenv('E2E_SWITCHER_STRATEGY_INPUT') or None,
         environment=os.getenv('E2E_ENVIRONMENT') or None,
         credentials_path=credentials_path,
     )
