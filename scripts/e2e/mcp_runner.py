@@ -61,6 +61,33 @@ async def call_tool(session: ClientSession, name: str, arguments: dict[str, Any]
     return _unwrap_structured_content(result.structured_content)
 
 
+def leaf_exceptions(error: BaseException) -> list[BaseException]:
+    """Flatten (possibly nested) exception groups raised by the MCP/anyio task groups into plain errors."""
+
+    if isinstance(error, BaseExceptionGroup):
+        return [leaf for sub_error in error.exceptions for leaf in leaf_exceptions(sub_error)]
+    return [error]
+
+
+def describe_strategies(flag: dict[str, Any]) -> str:
+    """Summarize a flag's strategies as one readable line."""
+
+    strategies = flag.get('strategies') or []
+    if not strategies:
+        return 'no strategies configured'
+    return '; '.join(
+        f"{item.get('strategy')} {item.get('operation')} {item.get('values')} "
+        f"({'enabled' if item.get('activated') else 'disabled'})"
+        for item in strategies
+    )
+
+
+def active_strategy_types(flag: dict[str, Any]) -> list[str]:
+    """Return the types of the activated strategies in a get_feature_flag response."""
+
+    return [item['strategy'] for item in flag.get('strategies') or [] if item.get('activated') and item.get('strategy')]
+
+
 async def get_prompt_text(session: ClientSession, name: str, arguments: dict[str, str] | None = None) -> str:
     """Fetch an MCP prompt and return the text of its single generated user message."""
 

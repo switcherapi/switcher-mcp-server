@@ -253,3 +253,34 @@ def test_switcher_get_group_flags_prompt_with_environment() -> None:
 
     assert "environment='production'" in text
     assert "environment 'production'" in text
+
+
+def test_switcher_evaluate_feature_prompt_drives_the_tool() -> None:
+    """Prompt should instruct the model to call evaluate_feature_flag with inputs and environment."""
+
+    result = asyncio.run(
+        switcher_tools.mcp.get_prompt(
+            'switcher_evaluate_feature',
+            {'key': 'MY_FLAG', 'domain': 'Main Domain', 'inputs': '{\"VALUE_VALIDATION\": \"user1\"}', 'environment': 'production'},
+        )
+    )
+    text = _prompt_text(result)
+
+    assert 'evaluate_feature_flag' in text
+    assert "key='MY_FLAG'" in text
+    assert 'VALUE_VALIDATION' in text
+    assert "environment='production'" in text
+
+
+def test_switcher_evaluate_feature_prompt_without_inputs_or_environment() -> None:
+    """Prompt should omit inputs and environment arguments when they are not provided."""
+
+    result = asyncio.run(
+        switcher_tools.mcp.get_prompt('switcher_evaluate_feature', {'key': 'MY_FLAG', 'domain': 'Main Domain'})
+    )
+    text = _prompt_text(result)
+
+    assert "key='MY_FLAG', domain='Main Domain'" in text
+    assert 'inputs=' not in text
+    assert 'environment=' not in text
+    assert 'its default environment' in text

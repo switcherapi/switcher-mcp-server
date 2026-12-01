@@ -185,13 +185,13 @@ Example stdio configuration for an MCP client (e.g. Claude Desktop, VS Code):
 
 # Available Tools
 
-| Tool               | Description                                                                 |
-|---------------------|------------------------------------------------------------------------------|
-| `list_domains`      | List the domains the authenticated user owns and/or collaborates on.        |
-| `list_environments` | List environment names for a given domain id.                               |
-| `list_groups`       | List the groups (id, name, description, activated) of a given domain id.    |
-| `get_feature_flag`  | Get a feature flag's settings (domain, group, config, strategies, `hierarchy_activated`) by key, domain name, and optional environment (default: `default`). |
-| `get_group_flags`   | List all feature flags of a group (each with `hierarchy_activated`) by group name, domain name, and optional environment (default: `default`). |
+| Tool                    | Description                                                                 |
+|-------------------------|-----------------------------------------------------------------------------|
+| `list_domains`          | List the domains the authenticated user owns and/or collaborates on.        |
+| `list_environments`     | List environment names for a given domain id.                               |
+| `list_groups`           | List the groups (id, name, description, activated) of a given domain id.    |
+| `get_feature_flag`      | Get a feature flag's settings (domain, group, config, strategies, `hierarchy_activated`) by key, domain name, and optional environment (default: `default`). |
+| `get_group_flags`       | List all feature flags of a group (each with `hierarchy_activated`) by group name, domain name, and optional environment (default: `default`). |
 | `evaluate_feature_flag` | Evaluate whether a flag resolves to true/false for given strategy `inputs` (e.g. `{"VALUE_VALIDATION": "user1"}`) using the Switcher Client SDK resolver. Best-effort: relay is not evaluated. |
 
 # Available Prompts
@@ -200,13 +200,14 @@ Prompts are user-selectable, guided templates (e.g. shown as `/switcher_domains`
 that drive one of the tools above and ask the model to summarize or analyze its result. All
 prompts are prefixed with `switcher_` for easy discovery.
 
-| Prompt                  | Drives              | Description                                                       |
-|--------------------------|----------------------|---------------------------------------------------------------------|
-| `switcher_domains`       | `list_domains`       | Discover and summarize the Switcher domains accessible to the authenticated user. |
-| `switcher_environments`  | `list_environments`  | List a Switcher domain's environments. |
-| `switcher_groups`        | `list_groups`        | List a Switcher domain's groups. |
-| `switcher_get_feature`   | `get_feature_flag`   | Fetch a Switcher feature flag's settings. |
-| `switcher_get_group_flags` | `get_group_flags` | List all feature flags of a Switcher group. |
+| Prompt                      | Drives                  | Description                                   |
+|-----------------------------|-------------------------|-----------------------------------------------|
+| `switcher_domains`          | `list_domains`          | Discover and summarize the Switcher domains accessible to the authenticated user. |
+| `switcher_environments`     | `list_environments`     | List a Switcher domain's environments. |
+| `switcher_groups`           | `list_groups`           | List a Switcher domain's groups. |
+| `switcher_get_feature`      | `get_feature_flag`      | Fetch a Switcher feature flag's settings. |
+| `switcher_get_group_flags`  | `get_group_flags`       | List all feature flags of a Switcher group. |
+| `switcher_evaluate_feature` | `evaluate_feature_flag` | Evaluate whether a Switcher feature flag resolves to true or false for given inputs (JSON object string). |
 
 # Development
 
