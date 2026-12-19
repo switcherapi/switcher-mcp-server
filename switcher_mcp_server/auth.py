@@ -16,7 +16,7 @@ from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 
-from switcher_mcp_server.oauth_client import DEFAULT_SCOPE, DEFAULT_SWITCHER_API_URL
+from switcher_mcp_server.oauth_client import DEFAULT_SWITCHER_API_URL, REQUIRED_SCOPES
 from switcher_mcp_server.tools import shared
 
 LOGGER = logging.getLogger(__name__)
@@ -44,7 +44,7 @@ class PassthroughTokenVerifier:  # pylint: disable=too-few-public-methods
         # The SDK enforces required_scopes and (optionally) the resource indicator locally, so both
         # are assumed here; switcher-api enforces the scopes actually granted to the token.
         return AccessToken(
-            token=token, client_id='switcher-mcp-client', scopes=[DEFAULT_SCOPE], resource=self._resource
+            token=token, client_id='switcher-mcp-client', scopes=list(REQUIRED_SCOPES), resource=self._resource
         )
 
 
@@ -66,7 +66,7 @@ def build_auth_settings(public_url: str, api_url: str | None = None) -> AuthSett
     return AuthSettings(
         issuer_url=issuer,  # type: ignore[arg-type]
         resource_server_url=public_url,  # type: ignore[arg-type]
-        required_scopes=[DEFAULT_SCOPE],
+        required_scopes=list(REQUIRED_SCOPES),
         validate_token_resource=True,
     )
 

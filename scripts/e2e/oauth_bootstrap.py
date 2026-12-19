@@ -30,7 +30,7 @@ import httpx
 from config import E2EConfig
 
 _BOOTSTRAP_REDIRECT_URI = 'http://127.0.0.1:54999/callback'
-_SCOPE = 'config:read'
+_SCOPE = 'config:read config:write'
 
 
 class OAuthBootstrapError(RuntimeError):

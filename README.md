@@ -87,6 +87,13 @@ authorization attempt times out and the tool call fails with an error telling yo
 
 You can revoke access at any time from switcher-management's **Settings → Authorized Apps** page.
 
+### Scopes
+
+The server requests `config:read config:write` when authorizing (`config:write` is needed by tools that
+create feature flags). Clients authorized before `config:write` was introduced hold read-only tokens:
+write calls fail with `403 insufficient_scope`, and you must re-authorize (revoke the app in
+**Authorized Apps** or clear `~/.switcher-mcp/credentials.json` in stdio mode) to grant the new scope.
+
 # Running the Server
 
 Configure the target switcher-api instance via the `SWITCHER_API_URL` environment variable or the
