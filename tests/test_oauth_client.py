@@ -200,7 +200,7 @@ def test_build_authorization_url_contains_required_oauth_parameters(httpx_mock) 
         assert query['response_type'] == ['code']
         assert query['client_id'] == ['registered-client']
         assert query['redirect_uri'] == ['http://127.0.0.1:5555/callback']
-        assert query['scope'] == ['config:read']
+        assert query['scope'] == ['config:read config:write']
         assert query['state'] == ['expected-state']
         assert query['code_challenge'] == ['expected-challenge']
         assert query['code_challenge_method'] == ['S256']

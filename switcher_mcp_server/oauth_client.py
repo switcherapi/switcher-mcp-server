@@ -22,7 +22,8 @@ from urllib.parse import parse_qs, urlencode, urlparse
 import httpx
 
 DEFAULT_SWITCHER_API_URL = 'http://127.0.0.1:3000'
-DEFAULT_SCOPE = 'config:read'
+REQUIRED_SCOPES = ['config:read', 'config:write']
+DEFAULT_SCOPE = ' '.join(REQUIRED_SCOPES)
 DEFAULT_CLIENT_NAME = 'Switcher MCP Server'
 DEFAULT_AUTHORIZATION_TIMEOUT_SECONDS = 300
 DISCOVERY_PATH = '/.well-known/oauth-authorization-server'

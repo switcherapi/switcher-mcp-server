@@ -150,7 +150,7 @@ def test_streamable_http_requires_bearer_token_and_serves_metadata(monkeypatch) 
 
         metadata = httpx.get(f'{public_url}/.well-known/oauth-protected-resource').json()
         assert metadata['authorization_servers']
-        assert metadata['scopes_supported'] == ['config:read']
+        assert metadata['scopes_supported'] == ['config:read', 'config:write']
 
         async def _list_with_token() -> set[str]:
             http_client = httpx2.AsyncClient(headers={'Authorization': 'Bearer test-token'})
