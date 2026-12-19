@@ -36,10 +36,12 @@ async def mcp_client_session(config: E2EConfig) -> AsyncGenerator[ClientSession,
         },
     )
 
-    async with stdio_client(server_params) as (read_stream, write_stream):
-        async with ClientSession(read_stream, write_stream) as session:
-            await session.initialize()
-            yield session
+    async with (
+        stdio_client(server_params) as (read_stream, write_stream),
+        ClientSession(read_stream, write_stream) as session,
+    ):
+        await session.initialize()
+        yield session
 
 
 def _unwrap_structured_content(structured_content: Any) -> Any:
