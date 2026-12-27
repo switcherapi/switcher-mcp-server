@@ -12,6 +12,7 @@ import httpx
 import pytest
 
 from switcher_mcp_server.api_client import CERT_PATH_ENV, SwitcherApiClient, SwitcherApiError, _build_verify
+from switcher_mcp_server.errors import RequiredParameterError
 from switcher_mcp_server.oauth_client import SwitcherAuthorizationError, SwitcherAuthorizationRequiredError
 
 
@@ -416,3 +417,135 @@ def test_api_client_base_url_argument_overrides_internal_url(monkeypatch) -> Non
 
     assert client._base_url == 'http://explicit:1'
     asyncio.run(client.aclose())
+
+
+def _run(client, coroutine):
+    try:
+        return asyncio.run(coroutine)
+    finally:
+        asyncio.run(client.aclose())
+
+
+def test_resolve_group_matches_exact_name_or_returns_none(httpx_mock) -> None:
+    """Group lookup should be an exact name match and return None when absent."""
+
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    httpx_mock.add_response(
+        method='GET',
+        url='http://127.0.0.1:3000/groupconfig?domain=domain-1&limit=50&skip=0',
+        json=[{'_id': 'g1', 'name': 'Release'}, {'_id': 'g2', 'name': 'Release 2'}],
+        is_reusable=True,
+    )
+
+    assert _run(client, client.resolve_group('domain-1', ' Release ')) == {'_id': 'g1', 'name': 'Release'}
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    assert _run(client, client.resolve_group('domain-1', 'release')) is None
+
+
+def test_find_component_queries_by_name(httpx_mock) -> None:
+    """Component lookup should pass domain and name and return the first match or None."""
+
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    httpx_mock.add_response(
+        method='GET',
+        url='http://127.0.0.1:3000/component?domain=domain-1&name=Web',
+        json=[{'_id': 'c1', 'name': 'web'}],
+    )
+    httpx_mock.add_response(
+        method='GET', url='http://127.0.0.1:3000/component?domain=domain-1&name=Nope', json=[]
+    )
+
+    assert _run(client, client.find_component('domain-1', 'Web')) == {'_id': 'c1', 'name': 'web'}
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    assert _run(client, client.find_component('domain-1', 'Nope')) is None
+
+
+def test_find_config_key_normalizes_key_and_handles_missing(httpx_mock) -> None:
+    """Key lookup should send the API-normalized key and treat empty results as not found."""
+
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    httpx_mock.add_response(
+        method='POST',
+        url='http://127.0.0.1:3000/adm-graphql',
+        json={'data': {'configuration': {'config': [{'_id': 'cfg-1', 'key': 'MY_FLAG'}]}}},
+    )
+    httpx_mock.add_response(
+        method='POST', url='http://127.0.0.1:3000/adm-graphql', json={'data': {'configuration': []}}
+    )
+
+    assert _run(client, client.find_config_key('domain-1', 'my flag')) == {'_id': 'cfg-1', 'key': 'MY_FLAG'}
+    sent = json.loads(httpx_mock.get_requests()[0].content)
+    assert sent['variables'] == {'domain': 'domain-1', 'key': 'MY_FLAG'}
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    assert _run(client, client.find_config_key('domain-1', 'other')) is None
+
+
+def test_write_calls_send_expected_requests(httpx_mock) -> None:
+    """Group, config and component write calls should hit the expected endpoints with the expected bodies."""
+
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    httpx_mock.add_response(method='POST', url='http://127.0.0.1:3000/groupconfig/create', json={'_id': 'g1'})
+    httpx_mock.add_response(method='POST', url='http://127.0.0.1:3000/config/create', json={'_id': 'cfg-1'})
+    httpx_mock.add_response(
+        method='PATCH', url='http://127.0.0.1:3000/config/addComponent/cfg-1', json={'_id': 'cfg-1'}
+    )
+
+    async def scenario():
+        await client.create_group('domain-1', 'Release', 'Release flags')
+        await client.create_config('g1', 'MY_FLAG', 'desc')
+        await client.add_component('cfg-1', 'c1')
+
+    _run(client, scenario())
+    bodies = [json.loads(request.content) for request in httpx_mock.get_requests()]
+    assert bodies == [
+        {'domain': 'domain-1', 'name': 'Release', 'description': 'Release flags'},
+        {'group': 'g1', 'key': 'MY_FLAG', 'description': 'desc'},
+        {'component': 'c1'},
+    ]
+
+
+def test_write_call_surfaces_insufficient_scope(httpx_mock) -> None:
+    """A 403 insufficient_scope response should surface as a SwitcherApiError with the status code."""
+
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    httpx_mock.add_response(
+        method='POST',
+        url='http://127.0.0.1:3000/config/create',
+        status_code=403,
+        json={'error': 'insufficient_scope'},
+    )
+
+    with pytest.raises(SwitcherApiError, match='insufficient_scope') as error_info:
+        _run(client, client.create_config('g1', 'MY_FLAG'))
+
+    assert error_info.value.status_code == 403
+
+
+@pytest.mark.parametrize(
+    ('method', 'args', 'parameter'),
+    [
+        ('resolve_group', ('domain-1', ''), 'group'),
+        ('find_component', ('domain-1', ''), 'component'),
+        ('find_config_key', ('domain-1', ''), 'key'),
+    ],
+)
+def test_lookups_require_their_parameter_without_calling_the_api(httpx_mock, method, args, parameter) -> None:
+    """Lookups should fail fast on an empty required parameter and not issue any request."""
+
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+
+    with pytest.raises(RequiredParameterError, match=parameter):
+        _run(client, getattr(client, method)(*args))
+
+    assert not httpx_mock.get_requests()
+
+
+def test_create_group_omits_description_when_not_provided(httpx_mock) -> None:
+    """A group created without a description should not send an empty description."""
+
+    client = SwitcherApiClient(token_provider=_static_token_provider)
+    httpx_mock.add_response(method='POST', url='http://127.0.0.1:3000/groupconfig/create', json={'_id': 'g1'})
+
+    _run(client, client.create_group('domain-1', 'Release'))
+
+    assert json.loads(httpx_mock.get_requests()[0].content) == {'domain': 'domain-1', 'name': 'Release'}

@@ -11,6 +11,7 @@ from typing import Any, Awaitable, Callable
 import httpx
 
 from switcher_mcp_server.errors import RequiredParameterError
+from switcher_mcp_server.graphql_queries import CONFIG_KEY_LOOKUP_QUERY
 from switcher_mcp_server.oauth_client import (
     DEFAULT_SWITCHER_API_URL,
     SwitcherAuthorizationError,
@@ -42,6 +43,12 @@ def _build_verify(cert_path: str | None = None) -> bool | ssl.SSLContext:
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(certfile=cert_path)
     return context
+
+
+def normalize_config_key(key: str) -> str:
+    """Mirror the API key normalization: upper-case, spaces to underscores, trimmed."""
+
+    return key.upper().replace(' ', '_').strip()
 
 
 class SwitcherApiError(RuntimeError):
@@ -130,6 +137,66 @@ class SwitcherApiClient:
                 break
 
         return groups
+
+    async def resolve_group(self, domain_id: str, group_name: str) -> dict[str, Any] | None:
+        """Find a group of the domain by exact name, or return None when it does not exist."""
+
+        if not group_name:
+            raise RequiredParameterError('group')
+
+        matches = [group for group in await self.list_groups(domain_id) if group.get('name') == group_name.strip()]
+        return matches[0] if matches else None
+
+    async def find_component(self, domain_id: str, component_name: str) -> dict[str, Any] | None:
+        """Find a component of the domain by name (case-insensitive), or return None when it does not exist."""
+
+        if not component_name:
+            raise RequiredParameterError('component')
+
+        components = await self._request_json(
+            'GET', '/component', params={'domain': domain_id, 'name': component_name}
+        )
+        return components[0] if components else None
+
+    async def find_config_key(self, domain_id: str, key: str) -> dict[str, Any] | None:
+        """Find a config by key across the whole domain using the key normalization applied by the API."""
+
+        if not key:
+            raise RequiredParameterError('key')
+
+        data = await self.graphql(CONFIG_KEY_LOOKUP_QUERY, {'domain': domain_id, 'key': normalize_config_key(key)})
+        configuration = data.get('configuration')
+        if not isinstance(configuration, dict):
+            return None
+
+        return next(iter(configuration.get('config') or []), None)
+
+    async def create_group(
+        self, domain_id: str, name: str, description: str | None = None
+    ) -> dict[str, Any]:
+        """Create a group in the domain."""
+
+        body = {'domain': domain_id, 'name': name}
+        if description:
+            body['description'] = description
+
+        return await self._request_json('POST', '/groupconfig/create', body=body)
+
+    async def create_config(self, group_id: str, key: str, description: str | None = None) -> dict[str, Any]:
+        """Create a config (feature flag) in the group."""
+
+        body = {'group': group_id, 'key': key}
+        if description:
+            body['description'] = description
+
+        return await self._request_json('POST', '/config/create', body=body)
+
+    async def add_component(self, config_id: str, component_id: str) -> dict[str, Any]:
+        """Attach a component to a config."""
+
+        return await self._request_json(
+            'PATCH', f'/config/addComponent/{config_id}', body={'component': component_id}
+        )
 
     async def graphql(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
         """Execute a GraphQL query against the admin GraphQL API and return its ``data`` payload."""
