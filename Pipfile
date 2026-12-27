@@ -4,18 +4,18 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-mcp = "==2.3.0"
-uvicorn = "==0.55.0"
-httpx = {extras = ["http2"], version = "==0.28.1"}
+mcp = "==2.4.1"
+uvicorn = "==0.58.0"
+httpx = {extras = ["http2"], version = "==0.29.0"}
 switcher-client = "==1.2.2"
 pywin32 = {version = "==312", markers = "sys_platform == 'win32'"}
 
 [dev-packages]
-pylint = "==4.1.5"
+pylint = "==4.2.1"
 pytest = "==9.2.0"
 pytest-cov = "==7.1.0"
-pytest-httpx = "==0.36.2"
-python-dotenv = "==1.2.4"
+pytest-httpx = "==1.0.0"
+python-dotenv = "==1.2.5"
 switcher-mcp-server = {file = ".", editable = true}
 
 [requires]
