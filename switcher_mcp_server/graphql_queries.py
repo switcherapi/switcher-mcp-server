@@ -49,6 +49,17 @@ query ConfigurationByGroup($domain: String!, $group: String, $environment: Strin
 }}
 """
 
+CONFIG_KEY_LOOKUP_QUERY = """
+query ConfigKeyLookup($domain: String!, $key: String) {
+    configuration(domain: $domain, key: $key) {
+        config {
+            _id
+            key
+        }
+    }
+}
+"""
+
 CONFIGURATION_BY_KEY_QUERY = f"""
 query ConfigurationByKey($domain: String!, $key: String, $environment: String) {{
     configuration(domain: $domain, key: $key, environment: $environment) {{
