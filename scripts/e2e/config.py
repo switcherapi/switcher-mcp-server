@@ -25,6 +25,7 @@ except ImportError:
 
 DEFAULT_SWITCHER_API_URL = 'http://localhost:3000'
 DEFAULT_SWITCHER_MANAGEMENT_URL = 'http://localhost:3001'
+DEFAULT_CREATE_KEY_PREFIX = 'MCP_E2E'
 
 _REQUIRED_VARS = (
     'E2E_ACCOUNT_EMAIL',
@@ -51,6 +52,28 @@ class E2EConfig:
     environment: str | None
     credentials_path: Path
     strategy_input: str | None = None
+    create_group: str | None = None
+    create_component: str | None = None
+    create_key_prefix: str = DEFAULT_CREATE_KEY_PREFIX
+
+
+def require_create_config(config: E2EConfig) -> None:
+    """Ensure the variables needed by the create_switcher flow are set.
+
+    Raises:
+        E2EConfigError: if any create_switcher variable is missing.
+    """
+
+    missing = [
+        name
+        for name, value in (('E2E_CREATE_GROUP', config.create_group), ('E2E_CREATE_COMPONENT', config.create_component))
+        if not value
+    ]
+    if missing:
+        raise E2EConfigError(
+            f"Missing required create_switcher e2e variable(s): {', '.join(missing)}. "
+            'See scripts/e2e/.env.e2e.example.'
+        )
 
 
 def _account_slug(email: str) -> str:
@@ -94,5 +117,8 @@ def load_config() -> E2EConfig:
         switcher_key=os.environ['E2E_SWITCHER_KEY'],
         strategy_input=os.getenv('E2E_SWITCHER_STRATEGY_INPUT') or None,
         environment=os.getenv('E2E_ENVIRONMENT') or None,
+        create_group=os.getenv('E2E_CREATE_GROUP') or None,
+        create_component=os.getenv('E2E_CREATE_COMPONENT') or None,
+        create_key_prefix=os.getenv('E2E_CREATE_KEY_PREFIX') or DEFAULT_CREATE_KEY_PREFIX,
         credentials_path=credentials_path,
     )

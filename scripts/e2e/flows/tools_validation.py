@@ -32,7 +32,7 @@ from oauth_bootstrap import OAuthBootstrapError, bootstrap_credentials
 
 EXPECTED_TOOLS = {
     'list_domains', 'list_environments', 'list_groups', 'get_feature_flag', 'get_group_flags',
-    'evaluate_feature_flag',
+    'evaluate_feature_flag', 'create_switcher',
 }
 SKIP_NO_INPUT = '      skipped (E2E_SWITCHER_STRATEGY_INPUT not set)'
 

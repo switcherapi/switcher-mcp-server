@@ -36,7 +36,7 @@ from oauth_bootstrap import OAuthBootstrapError, bootstrap_credentials
 
 EXPECTED_PROMPTS = {
     'switcher_domains', 'switcher_environments', 'switcher_groups',
-    'switcher_get_feature', 'switcher_get_group_flags', 'switcher_evaluate_feature',
+    'switcher_get_feature', 'switcher_get_group_flags', 'switcher_evaluate_feature', 'switcher_create_feature',
 }
 
 

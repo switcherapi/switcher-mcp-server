@@ -1,4 +1,4 @@
-.PHONY: install lint test cover e2e-tools e2e-prompts run uvicorn
+.PHONY: install lint test cover e2e-tools e2e-prompts e2e-create run uvicorn
 
 install:
 	pipenv install --dev
@@ -17,6 +17,9 @@ e2e-tools:
 
 e2e-prompts:
 	pipenv run python scripts/e2e/flows/prompt_validation.py
+
+e2e-create:
+	pipenv run python scripts/e2e/flows/create_switcher_validation.py
 
 run:
 	pipenv run python -m switcher_mcp_server.server --transport streamable-http --host 0.0.0.0 --port 8000

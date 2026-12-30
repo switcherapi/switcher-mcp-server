@@ -200,6 +200,7 @@ Example stdio configuration for an MCP client (e.g. Claude Desktop, VS Code):
 | `get_feature_flag`      | Get a feature flag's settings (domain, group, config, strategies, `hierarchy_activated`) by key, domain name, and optional environment (default: `default`). |
 | `get_group_flags`       | List all feature flags of a group (each with `hierarchy_activated`) by group name, domain name, and optional environment (default: `default`). |
 | `evaluate_feature_flag` | Evaluate whether a flag resolves to true/false for given strategy `inputs` (e.g. `{"VALUE_VALIDATION": "user1"}`) using the Switcher Client SDK resolver. Best-effort: relay is not evaluated. |
+| `create_switcher`       | Create a feature flag in a group (by domain name, group name, `key`, `component`, optional `config_description`) and attach an existing component. Keys are normalized and unique per domain; a missing group is created only with `create_group=true`. All validations run before any write. Requires the `config:write` scope. |
 
 # Available Prompts
 
@@ -215,6 +216,7 @@ prompts are prefixed with `switcher_` for easy discovery.
 | `switcher_get_feature`      | `get_feature_flag`      | Fetch a Switcher feature flag's settings. |
 | `switcher_get_group_flags`  | `get_group_flags`       | List all feature flags of a Switcher group. |
 | `switcher_evaluate_feature` | `evaluate_feature_flag` | Evaluate whether a Switcher feature flag resolves to true or false for given inputs (JSON object string). |
+| `switcher_create_feature`   | `create_switcher`       | Create a Switcher feature flag in a group and attach a component to it. |
 
 # Development
 
