@@ -59,6 +59,9 @@ the variables in your shell instead of using a file.
 | `E2E_SWITCHER_KEY`              | **yes**  | —                          | Key of an existing feature flag under that domain, to validate via `get_feature_flag` |
 | `E2E_ENVIRONMENT`               | no       | server default             | Optional environment name to pass to `get_feature_flag` |
 | `E2E_SWITCHER_STRATEGY_INPUT`   | no       | unset (evaluation steps skipped) | Input value that satisfies the flag's active strategy (e.g. `mcp`). Enables `evaluate_feature_flag` (tools flow: positive and negative check after confirming active strategies via `get_feature_flag`) and `switcher_evaluate_feature` (prompts flow) validation |
+| `E2E_CREATE_GROUP`              | create flow only | —                  | Group for the new flag: used if it exists, created if missing, by `create_switcher_validation.py` |
+| `E2E_CREATE_COMPONENT`          | create flow only | —                  | Existing component in the domain to attach (the tool never creates components) |
+| `E2E_CREATE_KEY_PREFIX`         | no       | `MCP_E2E`                  | Prefix for generated flag keys / group names (UTC timestamp appended) |
 | `SWITCHER_MCP_CREDENTIALS_PATH` | no     | `scripts/e2e/.cache/<account-hash>-credentials.json` | Isolated OAuth credentials cache used by the spawned server — never your real `~/.switcher-mcp/credentials.json` |
 
 To switch between accounts/domains/environments (e.g. a throwaway test
@@ -69,6 +72,7 @@ variables directly before running.
 ## Running
 
 ```bash
+# to validate the tools flow
 pipenv run python scripts/e2e/flows/tools_validation.py
 # or, from the repo root:
 make e2e-tools
@@ -77,6 +81,11 @@ make e2e-tools
 pipenv run python scripts/e2e/flows/prompt_validation.py
 # or, from the repo root:
 make e2e-prompts
+
+# to validate create_switcher (WRITES data, no cleanup -- delete it manually):
+pipenv run python scripts/e2e/flows/create_switcher_validation.py
+# or, from the repo root:
+make e2e-create
 ```
 
 Exits non-zero and prints a clear error on any failed assertion, config error,
